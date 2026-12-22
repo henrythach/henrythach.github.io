@@ -1,61 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Henry Thach is a software developer based in Portsmouth, NH, USA.  He enjoys weightlifting, video games, and computer programming.">
-  <title>Henry Thach</title>
-  <style>
-    body {
-      color: #444;
-      font-family: sans-serif;
-      font-size: 18px;
-      line-height: 1.8em;
-      margin: 40px auto;
-      max-width: 36rem;
-      padding: 0 10px;
-    }
-    h1 { line-height: 1.1em; }
-    @media(prefers-color-scheme: dark) {
-      body {
-        background: #222;
-        color: #ddd;
-      }
-      a {
-        color: #99ffff;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Henry Thach</title>
+<meta name="description" content="Henry Thach is an engineering manager in Portsmouth, New Hampshire.">
+<meta name="theme-color" content="#0b1124">
+<link rel="canonical" href="https://henrythach.com/">
+<meta property="og:title" content="Henry Thach">
+<meta property="og:description" content="Engineering manager in Portsmouth, New Hampshire.">
+<meta property="og:url" content="https://henrythach.com/">
+<meta property="og:image" content="https://henrythach.com/stills/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head>
 <body>
-  <h1>Henry Thach</h1>
-  <img
-    src="https://www.gravatar.com/avatar/711fadd3e923d3bf3c1ec1fe191b97b1?s=120"
-    srcset="https://www.gravatar.com/avatar/711fadd3e923d3bf3c1ec1fe191b97b1?s=120 120w,
-            https://www.gravatar.com/avatar/711fadd3e923d3bf3c1ec1fe191b97b1?s=240 240w"
-    width="120px"
-    height="120px"
-    alt="Photo of Henry Thach"
-  >
-  <p>
-    I'm an engineering manager in Portsmouth, NH, USA. My hobbies are weightlifting, video games, and computer programming.
-  </p>
-  <p>
-    Check out <a href="https://github.com/henrythach">my Github profile</a> to see my programming side projects. Here are some of my favorite side projects:
-  </p>
-  <ul>
-    <li><a href="https://henrythach.github.io/time-zone-sync">TimeZoneSync</a> - Time zones made easy</li>
-    <li><a href="https://henrythach.github.io/compound">Compound Interest Calculator</a> - Grow your money</li>
-    <li><a href="https://henrythach.github.io/morse-code">Morse Code simulator</a> - Test your Morse Code knowledge</li>
-    <li><a href="https://henrythach.github.io/plates">Plate Math</a> - Calculates plates for a barbell</li>
-  </ul>
-  <blockquote>
-    "There are no mistakes, just happy accidents."
-    <br>
-    - Bob Ross
-  </blockquote>
-  <footer>
-    &copy; Henry Thach
-  </footer>
+<canvas id="view" aria-hidden="true"></canvas>
+<img id="still" alt="" hidden>
+<div id="tip" aria-hidden="true" hidden></div>
+<main>
+  <h1 class="sr">Henry Thach</h1>
+  <p>Engineering manager in Portsmouth, New Hampshire</p>
+  <div class="row">
+    <div class="times" role="group" aria-label="Time of day"><button data-time="day">Day</button><button data-time="night">Night</button></div>
+    <p class="links"><a href="https://github.com/henrythach">GitHub</a> <a href="https://www.linkedin.com/in/henry-thach/">LinkedIn</a></p>
+  </div>
+</main>
+<button id="act" hidden></button>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
