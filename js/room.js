@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { V, rng, lerp, smooth, lambert, glowing, mesh, box, cyl, mug, kettlebell, steam, nameCells, Person, OUTFIT } from './kit.js';
 import { G, noShadow, halo, paint, floor, plant, shelf, bookcase, chair, bellRack, coffeeBar, sofa, rug, poster } from './furniture.js';
 import { WindowView } from './window-view.js';
+import { Backdrop } from './backdrop.js';
+import { decorate, bulbColors } from './decor.js';
 import { PALETTES } from './palettes.js';
 
 const PI = Math.PI, W = 8.4, D = 8.4, H = 5;
@@ -24,9 +26,9 @@ function bake(group) {
 function screen(w, h, W3, H3, k) { const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
   const m = mesh(new THREE.PlaneGeometry(W3, H3), new THREE.MeshBasicMaterial({ map: t, color: col('#ffffff').multiplyScalar(k) })); m.castShadow = m.receiveShadow = false; return { m, x: c.getContext('2d'), t, w, h }; }
 
-export function cornerRoom(stage, season) {
+export function cornerRoom(stage, season, festive) {
   const scene = new THREE.Scene(), g = G(scene, 0, 0, -5.94, -PI / 4), still = G(g), R = rng(12), glows = [];
-  scene.background = col('#000');
+  const backdrop = new Backdrop(season);
   const left = G(still, 0, 0, 0, PI / 2); // the left wall; x runs from the front (-D) to the corner (0)
 
   // Shell. Walls and floor stay separate because daylight changes their color.
@@ -61,14 +63,15 @@ export function cornerRoom(stage, season) {
   box(3.3, .05, 3.4, lambert('#26262f'), 2, .03, 4.7, still); bellRack(G(still, .05, 0, 5.1, PI / 2), 0, .05); kettlebell(still, 3.1, 0, 7.7); kettlebell(still, 3.7, 0, 7.9, '#e8a92e').scale.setScalar(.8);
   // The one he swings. It hangs from its handle, so it can turn with his arms.
   const BELL = .82, bell = G(g), bellHome = V(2.56, .66 * BELL * 1.1, 3.61); kettlebell(bell, 0, -.66 * BELL * 1.1, 0).scale.setScalar(BELL * 1.1); bell.position.copy(bellHome); bell.rotation.order = 'YXZ';
-  shelf(left, -4.9, 3.1, 0, 2.6, R, 'games'); poster(left, -2.05, 3.4, .9, 1.2, 'wave'); poster(left, -7.3, 3.1, .9, 1.2, 'bell'); plant(still, .8, 0, 1.95, 1.35, R, true);
+  shelf(left, -4.9, 3.1, 0, 2.6, R, 'games'); poster(left, -2.05, 3.4, .9, 1.2, 'wave'); poster(left, -7.3, 3.1, .9, 1.2, 'bell');
 
   // Coffee bar, sofa, table, lamp
-  coffeeBar(still, 4.9, 7.3, 2.6).rotation.y = PI; rug(still, 5.7, 4.6, 3.6, 2.8); sofa(still, 7.9, 4.7, -PI / 2, '#5d6f9a');
+  coffeeBar(still, 4.9, 7.3, 2.6).rotation.y = PI; sofa(still, 7.9, 4.7, -PI / 2, '#5d6f9a');
   const tb = G(still, 5.4, 0, 4.7); cyl(.6, .6, .08, lambert('#a06a48'), 0, .62, 0, tb, 14); cyl(.06, .3, .6, dark, 0, .3, 0, tb); box(.36, .05, .26, lambert('#e6ddd0'), -.2, .69, -.05, tb); box(.3, .05, .24, lambert('#2f6b62'), -.18, .74, -.05, tb);
   const fl = G(still, 7.7, 0, 7.6); cyl(.26, .3, .06, dark, 0, .03, 0, fl); cyl(.035, .035, 2.5, dark, 0, 1.25, 0, fl, 6);
   const shade = lambert('#ffe0b0', { emissive: '#ffa65a' }); noShadow(cyl(.26, .42, .5, shade, 7.7, 2.6, 7.6, g, 12));
   bake(still);
+  const looks = Object.fromEntries(['winter', 'spring', 'summer', 'autumn'].map(s => { const d = decorate(g, s, festive), keep = []; d.traverse(m => { if (m.isInstancedMesh) keep.push([m, m.parent]); }); keep.forEach(([m]) => m.removeFromParent()); bake(d); keep.forEach(([m, p]) => p.add(m)); return [s, d]; }));
 
   // String lights along the top of both walls
   const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(.055, 6, 4), new THREE.MeshBasicMaterial(), 46), o = new THREE.Object3D(); g.add(bulbs);
@@ -79,6 +82,7 @@ export function cornerRoom(stage, season) {
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: .5, far: 60 }); sun.shadow.bias = -.002; sun.shadow.normalBias = .04;
   const point = (c, x, y, z, far, shadow) => { const l = new THREE.PointLight(c, 0, far, 1.6); l.position.set(x, y, z); if (shadow) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -.008; l.shadow.normalBias = .04; } g.add(l); return l; };
   const bigLamp = point('#ffa65a', 7.7, 2.35, 7.7, 9, true), deskLight = point('#ffae5e', 4.25, 1.85, .75, 5, false), monLight = point('#7fd8f2', 2.85, 2.2, 1.1, 4.5, false), gameLight = point('#ffb84f', 7.3, 2, 1.3, 3, false);
+  const treeLight = point('#ffb070', 2, 1.5, 2.9, 5, false);
   const H1 = halo(g, '#ffa65a', 3.4, .45, 7.7, 2.6, 7.8), H2 = halo(g, '#ff9a48', 1.8, .4, 4.2, 1.85, .7); glows.push(H1, H2);
   const bulbGlow = noShadow(mesh(new THREE.SphereGeometry(.09, 8, 6), glowing('#ffe0a0', 2), 4.2, 1.86, .55, g));
 
@@ -86,7 +90,7 @@ export function cornerRoom(stage, season) {
   // One outfit per season, all maroon and black. No scarf indoors.
   const S = 1.4, him = G(g); him.scale.setScalar(S);
   const wardrobe = Object.fromEntries(Object.entries(OUTFIT).map(([k, o]) => { const p = new Person({ ...o, scarf: null, boots: OUTFIT.spring.boots }); him.add(p.group); return [k, p]; }));
-  let man; const dress = s => { man = wardrobe[s]; for (const p of Object.values(wardrobe)) p.group.visible = p === man; }; dress(season);
+  let man; const dress = s => { man = wardrobe[s]; for (const p of Object.values(wardrobe)) p.group.visible = p === man; for (const k in looks) looks[k].visible = k === s; }; dress(season);
   const cup = mug(him, 0, 0, 0, 1.1), barMug = mug(g, 4.2, 1.25, 6.75, 1.15), handheld = G(him); box(.3, .16, .05, dark, 0, 0, 0, handheld); box(.17, .11, .02, glowing('#9be08a', 1.1), 0, 0, -.03, handheld);
   const vap = steam(stage, { n: 16, height: 1, width: .2, size: 1, bright: .5, speed: .35 }); g.add(vap); glows.push(vap);
 
@@ -110,16 +114,16 @@ export function cornerRoom(stage, season) {
 
   let doing = 'code', path = [], pos = V(2.85, 0, 1.9), heading = PI, phase = 0, walk = 0, settle = 1, clock = 0, here = 'side', night = 1, goalNight = 1, typed = 0, seasonNow = season, press = 0;
   const go = what => { if (what === doing && path.length === 0) { clock = Math.min(clock, 1); return; } const from = path.length ? path[0] : here; doing = what; const r = route(from, DO[what].via); path = r; settle = 0; clock = 0; };
-  const DAY = { sky: ['#ffffff', '#e9b8a4', 2.1], sun: ['#fff0cf', 2.6, [7, 13, 5]], wr: '#f2d3c0', wl: '#e9bfae', board: '#ffffff', base: '#8f2238', name: '#fff6ea', bg: '#b0c8c5' }, NIGHT = { sky: ['#7288cc', '#4a3450', 1.2], sun: ['#8fb2ff', .5, [6, 14, 9]], wr: '#4a5a86', wl: '#3f4c76', board: '#9c8a8c', base: '#6a2444', name: '#ffe0b0', bg: '#1c2444' };
+  const DAY = { sky: ['#ffffff', '#e9b8a4', 2.1], sun: ['#fff0cf', 2.6, [7, 13, 5]], wr: '#f2d3c0', wl: '#e9bfae', board: '#ffffff', base: '#8f2238', name: '#fff6ea' }, NIGHT = { sky: ['#7288cc', '#4a3450', 1.2], sun: ['#8fb2ff', .5, [6, 14, 9]], wr: '#4a5a86', wl: '#3f4c76', board: '#9c8a8c', base: '#6a2444', name: '#ffe0b0' };
 
   function relight(n, t) {
     hemi.color.copy(mix(col(DAY.sky[0]), col(NIGHT.sky[0]), n)); hemi.groundColor.copy(mix(col(DAY.sky[1]), col(NIGHT.sky[1]), n)); hemi.intensity = lerp(DAY.sky[2], NIGHT.sky[2], n);
     sun.color.copy(mix(col(DAY.sun[0]), col(NIGHT.sun[0]), n)); sun.intensity = lerp(DAY.sun[1], NIGHT.sun[1], n); sun.position.set(...DAY.sun[2].map((v, i) => lerp(v, NIGHT.sun[2][i], n)));
     wallR.color.copy(mix(col(DAY.wr), col(NIGHT.wr), n)); wallL.color.copy(mix(col(DAY.wl), col(NIGHT.wl), n)); boards.children.forEach(m => m.material.color.copy(mix(col(DAY.board), col(NIGHT.board), n)));
     base.color.copy(mix(col(DAY.base), col(NIGHT.base), n)); letters.color.copy(mix(col(DAY.name), col(NIGHT.name), n)); letters.emissive.set('#ffb45e'); letters.emissiveIntensity = n * .85;
-    scene.background.copy(mix(col(DAY.bg), col(NIGHT.bg), n)); pane.material.color.setScalar(lerp(.95, .9, n));
-    bigLamp.intensity = 25 * n; deskLight.intensity = 7.5 * n; monLight.intensity = 6 * n; gameLight.intensity = 3 * n; shade.emissiveIntensity = 1.1 * n; bulbGlow.material.color.set('#ffe0a0').multiplyScalar(lerp(.7, 2, n)); H1.material.uniforms.c.value.set('#ffa65a').multiplyScalar(.45 * n); H2.material.uniforms.c.value.set('#ff9a48').multiplyScalar(.4 * n);
-    for (let i = 0; i < 46; i++) bulbs.setColorAt(i, col('#ffd48a').multiplyScalar(lerp(.75, 1.5 + Math.sin(t * 1.5 + i * 2.1) * .45, n))); bulbs.instanceColor.needsUpdate = true;
+    pane.material.color.setScalar(lerp(.95, .9, n));
+    bigLamp.intensity = 25 * n; deskLight.intensity = 7.5 * n; monLight.intensity = 6 * n; gameLight.intensity = 3 * n; treeLight.intensity = seasonNow === 'winter' && festive ? 7 * n : 0; shade.emissiveIntensity = 1.1 * n; bulbGlow.material.color.set('#ffe0a0').multiplyScalar(lerp(.7, 2, n)); H1.material.uniforms.c.value.set('#ffa65a').multiplyScalar(.45 * n); H2.material.uniforms.c.value.set('#ff9a48').multiplyScalar(.4 * n);
+    for (let i = 0; i < 46; i++) bulbs.setColorAt(i, col(bulbColors(seasonNow)[i % 4]).multiplyScalar(lerp(.75, 1.5 + Math.sin(t * 1.5 + i * 2.1) * .45, n))); bulbs.instanceColor.needsUpdate = true;
     const u = stage.post.uniforms; u.exposure.value = lerp(.82, 1.15, n); u.spread.value = lerp(.04, .07, n); u.edges.value = lerp(.55, .75, n); u.blend.value = n;
   }
 
@@ -133,16 +137,16 @@ export function cornerRoom(stage, season) {
   }
 
   const seasons = ['winter', 'spring', 'summer', 'autumn'], api = {
-    scene, glows, targets, palettes: PALETTES,
+    scene, glows, targets, get palettes() { return PALETTES[seasonNow]; },
     get view() { // squarish windows step back and leave room for the caption underneath
       const tight = !stage.portrait && innerWidth / innerHeight < 1.5; return { pitch: 30, height: stage.portrait ? 14 : tight ? 17.5 : 14.6, minWidth: 12.7, target: [0, stage.portrait ? 1.9 : tight ? -.85 : 1.15, 0] }; },
     activities: DO, get doing() { return doing; },
-    do(what) { if (what === 'season') { seasonNow = seasons[(seasons.indexOf(seasonNow) + 1) % 4]; view.set(seasonNow); dress(seasonNow); press = 1; } else if (DO[what]) go(what); },
+    do(what) { if (what === 'season') { api.season(seasons[(seasons.indexOf(seasonNow) + 1) % 4]); press = 1; } else if (DO[what]) go(what); },
     next() { go(order[(order.indexOf(doing) + 1) % order.length]); },
-    season(s) { seasonNow = s; view.set(s); dress(s); }, light(n, now) { goalNight = n; if (now) night = n; },
+    season(s) { seasonNow = s; view.set(s); dress(s); backdrop.set(s); stage.colors(PALETTES[s]); }, light(n, now) { goalNight = n; if (now) night = n; },
     finish() { path = []; settle = 1; here = DO[doing].via; }, get busy() { return night !== goalNight || path.length > 0 || settle < 1 || press > 0 || (doing === 'lift' && clock < 11.2); },
     update(dt, t) {
-      press = Math.max(0, press - dt); night = goalNight > night ? Math.min(goalNight, night + dt / 1.5) : Math.max(goalNight, night - dt / 1.5); relight(smooth(night), t); view.draw(smooth(night), t);
+      press = Math.max(0, press - dt); night = goalNight > night ? Math.min(goalNight, night + dt / 1.5) : Math.max(goalNight, night - dt / 1.5); relight(smooth(night), t); view.draw(smooth(night), t); backdrop.draw(stage, smooth(night), t, [stage.turn.x, stage.turn.y]);
       const spot = DO[doing], P = p => V(p[0], 0, p[1]);
       // Walk the route, then step into place.
       let target = path.length ? P(spots[path[0]]) : P(spot.at), d = target.clone().sub(pos), far = d.length(), moving = far > .03;
