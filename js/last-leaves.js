@@ -1,6 +1,6 @@
-// 2. Last leaves. A harbor bench after the rain. The pointer is the wind.
+// Autumn. A Portsmouth harbor bench after the rain. The pointer is the wind.
 import * as THREE from 'three';
-import { V, lambert, glowing, lerp, clamp, smooth, rng, mesh, box, cyl, nameCells, patch, steam, halo, Person, LOOK, mug, kettlebell, leafyTree, leafShape, leafMaterial } from './kit.js';
+import { V, lambert, glowing, lerp, clamp, smooth, rng, mesh, box, cyl, nameCells, patch, steam, halo, Person, OUTFIT, mug, kettlebell, tugboat, leafyTree, leafShape, leafMaterial } from './kit.js';
 
 export function lastLeaves(stage) {
   const tall = stage.portrait, R = rng(21), scene = new THREE.Scene();
@@ -36,11 +36,13 @@ export function lastLeaves(stage) {
   const ground = mesh(new THREE.PlaneGeometry(90, 90), wet, 0, 0, 0, scene); ground.rotation.x = -Math.PI / 2; ground.castShadow = false;
 
   // Mooring posts and rope along the quay
-  const iron = lambert('#1c1c2b'), wood = lambert('#8a5236'), rope = lambert('#9a8a8a');
+  const iron = lambert('#1c1c2b'), wood = lambert('#787c88'), rope = lambert('#9a8a8a');
   const qz = x => at.quay - x * .34 + .45; let prev;
   for (let x = tall ? -9 : -19; x < 20; x += 3.1) { const p = V(x, .85, qz(x)); cyl(.1, .13, 1, iron, x, .5, p.z, scene); mesh(new THREE.SphereGeometry(.15, 8, 6), iron, x, 1.03, p.z, scene);
     if (prev) for (let i = 0; i < 9; i++) { const a = prev.clone().lerp(p, i / 9), b = prev.clone().lerp(p, (i + 1) / 9); a.y -= Math.sin(i / 9 * 3.14) * .35; b.y -= Math.sin((i + 1) / 9 * 3.14) * .35;
       const m = box(.06, .06, a.distanceTo(b) + .02, rope, ...a.clone().add(b).multiplyScalar(.5).toArray(), scene); m.lookAt(b); } prev = p; }
+
+  const tug = tall ? tugboat(scene, -2.4, -12.6, .33) : tugboat(scene, -5.4, -8.1, .33);
 
   // Lamp
   const lamp = new THREE.Group(); lamp.position.copy(at.lamp); scene.add(lamp);
@@ -53,7 +55,7 @@ export function lastLeaves(stage) {
   for (const z of [-.18, .02, .22]) box(2.9, .07, .16, wood, 0, .5, z, seat);
   for (const y of [.72, .92, 1.12]) box(2.9, .15, .06, wood, 0, y, -.36 - (y - .7) * .15, seat);
   for (const x of [-1.25, 1.25]) { box(.09, .5, .6, iron, x, .25, 0, seat); box(.09, .75, .08, iron, x, .85, -.4, seat); box(.09, .07, .6, iron, x, .74, -.05, seat); }
-  const man = new Person({ coat: LOOK.gray, legs: LOOK.black, boots: LOOK.white, scarf: LOOK.maroon }); man.group.position.set(.15, 0, 0); seat.add(man.group);
+  const man = new Person(OUTFIT.autumn); man.group.position.set(.15, 0, 0); seat.add(man.group);
   const lap = new THREE.Group(); lap.position.set(.15, .73, .38); seat.add(lap);
   box(.56, .035, .38, lambert('#9aa4ba'), 0, 0, 0, lap); const lid = box(.56, .38, .03, lambert('#9aa4ba'), 0, .18, .25, lap); lid.rotation.x = .32;
   const scr = box(.5, .31, .02, glowing('#8df0ff', 1.7), 0, .18, .23, lap); scr.rotation.x = .32; scr.castShadow = false;
@@ -106,6 +108,7 @@ export function lastLeaves(stage) {
         }
         place(l, i); }
       inst.instanceMatrix.needsUpdate = true; wind.v.multiplyScalar(Math.exp(-dt * 7)); swirl = Math.max(0, swirl - dt * 1.6);
+      tug.position.y = Math.sin(t * .9) * .06 - .05; tug.rotation.z = Math.sin(t * .7) * .012;
       crown.rotation.set(Math.sin(t * .8) * .008, 0, Math.sin(t * .6) * .012);
       const tap = Math.sin(t * 13) * .02 * (Math.sin(t * .9) > -.3 ? 1 : 0);
       man.pose({ hip: [.68, -.12], chest: [1.2, -.17], look: .28, feet: [[-.16, 0, .42], [.16, 0, .5]], hands: [[-.13, .8 + tap, .32], [.13, .8 - tap, .32]] });

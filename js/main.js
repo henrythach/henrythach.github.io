@@ -1,8 +1,8 @@
 // Picks the season, runs the clock, and passes clicks to the scene.
 const SEASONS = {
   winter: { load: () => import('./first-snow.js').then(m => m.firstSnow), act: 'Send him for a walk' },
-  spring: { load: () => import('./first-bloom.js').then(m => m.firstBloom), act: 'Make it bloom' },
-  summer: { load: () => import('./high-tide.js').then(m => m.highTide), act: 'Send a wave' },
+  spring: { load: () => import('./prescott-park.js').then(m => m.prescottPark), act: 'Make it bloom' },
+  summer: { load: () => import('./market-square.js').then(m => m.marketSquare), act: 'Bring on the rain' },
   autumn: { load: () => import('./last-leaves.js').then(m => m.lastLeaves), act: 'Kick up a gust' },
 };
 // The season in Portsmouth right now, wherever the visitor is. Winter is December to February, and so on.

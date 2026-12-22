@@ -1,6 +1,6 @@
-// 1. First snow. A garage gym left open at night. Click the snow and he walks there.
+// Winter. Home, with a garage gym left open at night. Click the snow and he walks there.
 import * as THREE from 'three';
-import { V, lambert, glowing, lerp, clamp, smooth, rng, mesh, box, cyl, nameCells, GroundMap, patch, falling, steam, halo, Person, LOOK, mug, barbell } from './kit.js';
+import { V, lambert, glowing, lerp, clamp, smooth, rng, mesh, box, cyl, nameCells, GroundMap, patch, falling, steam, halo, Person, OUTFIT, mug, barbell } from './kit.js';
 
 export function firstSnow(stage) {
   const tall = stage.portrait, R = rng(7), scene = new THREE.Scene();
@@ -89,7 +89,7 @@ export function firstSnow(stage) {
   scene.add(falling(stage, 850, V(46, 16, 40), V(0, 0, 0), V(.55, -1.5, .25), '#dbe8ff', 1, 3));
 
   // Him, coffee in hand
-  const man = new Person({ coat: LOOK.maroon, legs: LOOK.black, boots: LOOK.charcoal, scarf: LOOK.gray });
+  const man = new Person(OUTFIT.winter);
   man.group.scale.setScalar(1.42); scene.add(man.group);
   const cup = mug(man.group, 0, 0, 0, 1.15), vap = steam(stage, { n: 14, height: .9, width: .22, size: 1, bright: .5, speed: .45 }); man.group.add(vap);
 

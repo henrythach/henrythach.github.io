@@ -134,14 +134,21 @@ function joint(a, b, len, pole) {
   return mid.addScaledVector(p, Math.sqrt(Math.max(0, len * len - d * d)));
 }
 
-// What he wears, whatever the season.
-export const LOOK = { skin: '#dba274', hair: '#15131a', maroon: '#8f2238', gray: '#8b8f9c', charcoal: '#41444f', black: '#1b1b22', white: '#f1f1f4' };
+// Always a maroon top and black bottoms, cut to suit the weather.
+const SKIN = '#dba274', HAIR = '#15131a', MAROON = '#8f2238', GRAY = '#8b8f9c', BLACK = '#1b1b22', WHITE = '#f1f1f4';
+const top = { skin: SKIN, coat: MAROON, legs: BLACK, boots: WHITE };
+export const OUTFIT = {
+  winter: { ...top, boots: '#41444f', scarf: GRAY },   // coat, scarf and boots
+  spring: { ...top, sleeves: SKIN },                   // sleeves pushed up, joggers
+  summer: { ...top, sleeves: SKIN, shins: SKIN },      // T-shirt and shorts
+  autumn: { ...top, scarf: GRAY },                     // sweater and scarf
+};
 
 // A little self-light keeps his clothes their own color in any scene.
 const cloth = (c, k = .5) => lambert(c, { emissive: c, emissiveIntensity: k });
 // A small posable person. Local +z is forward, feet at y=0, about 1.8 tall.
 export class Person {
-  constructor({ coat, legs, boots, shins = legs, sleeves = coat, skin = LOOK.skin, hat, scarf }) {
+  constructor({ coat, legs, boots, shins = legs, sleeves = coat, skin = SKIN, hat, scarf }) {
     const g = this.group = new THREE.Group(), C = cloth(coat), L = cloth(legs), B = cloth(boots), S = cloth(skin, .7);
     const part = (r, m) => cyl(r, r, 1, m, 0, 0, 0, g, 8);
     this.thigh = [part(.115, L), part(.115, L)]; this.shin = [part(.09, cloth(shins)), part(.09, cloth(shins))];
@@ -152,7 +159,7 @@ export class Person {
     this.head = new THREE.Group(); g.add(this.head);
     box(.26, .28, .27, S, 0, .1, 0, this.head);
     if (hat) { box(.31, .17, .32, cloth(hat), 0, .24, 0, this.head); box(.1, .09, .1, cloth(hat), 0, .36, 0, this.head); }
-    const H = cloth(LOOK.hair); // short black hair: top, back and sides, with a side-swept fringe
+    const H = cloth(HAIR); // short black hair: top, back and sides, with a side-swept fringe
     if (!hat) { box(.3, .13, .31, H, 0, .265, -.005, this.head); box(.17, .05, .04, H, -.05, .2, .145, this.head); }
     box(.3, .2, .1, H, 0, .15, -.11, this.head); for (const s of [-1, 1]) { box(.03, .1, .14, H, s * .14, .17, -.02, this.head); box(.045, .045, .02, H, s * .065, .1, .137, this.head); }
     if (scarf) box(.36, .12, .34, cloth(scarf), 0, -.08, 0, this.head);
@@ -214,4 +221,20 @@ export function leafyTree(scene, at, R, { bark, tones, glow, n = 2300 }) {
     o.position.set(c.x + Math.cos(a) * Math.sin(b) * r, c.y + Math.cos(b) * r * .72, c.z + Math.sin(a) * Math.sin(b) * r); o.rotation.set(R() * 2 - 1, R() * 6, R() * 2 - 1); o.scale.setScalar(1.1 + R() * .7); o.updateMatrix(); crown.setMatrixAt(i, o.matrix);
     crown.setColorAt(i, colors[clamp(Math.floor((1 - (o.position.y - 3) / 4) * 3 + R() * 3), 0, 5)]); }
   tree.add(crown); return crown;
+}
+
+// A harbor tug like the ones tied up on Ceres Street.
+export function tugboat(parent, x, z, turn) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = turn; parent.add(g);
+  const hull = lambert('#23222e'), red = lambert('#b8322c', { emissive: '#b8322c', emissiveIntensity: .12 }), pale = lambert('#e9dfd2'), warm = glowing('#ffd48a', 1.6), tire = lambert('#14131b');
+  const plan = k => { const s = new THREE.Shape(); s.moveTo(-3 * k, -1 * k); s.lineTo(1.4 * k, -1.1 * k); s.quadraticCurveTo(3 * k, -.8 * k, 3.5 * k, 0); s.quadraticCurveTo(3 * k, .8 * k, 1.4 * k, 1.1 * k); s.lineTo(-3 * k, 1 * k); s.quadraticCurveTo(-3.4 * k, 0, -3 * k, -1 * k); return s; };
+  const deck = (k, h, y, m) => mesh(new THREE.ExtrudeGeometry(plan(k), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), m, 0, y, 0, g);
+  deck(1, .75, 0, hull); deck(1.03, .14, .7, red); deck(.93, .06, .8, lambert('#6b4a42'));
+  box(3, .95, 1.35, red, -.1, 1.3, 0, g); box(3.1, .1, 1.5, pale, -.1, 1.82, 0, g);
+  box(1.25, .8, 1.15, pale, .75, 2.25, 0, g); box(1.4, .1, 1.35, red, .75, 2.7, 0, g);
+  for (const s of [-1, 1]) { box(1, .32, .03, warm, .75, 2.32, s * .59, g).castShadow = false; for (const k of [-1.1, -.4, .3]) box(.26, .26, .03, warm, k, 1.35, s * .69, g).castShadow = false; }
+  box(.03, .32, .9, warm, 1.39, 2.32, 0, g).castShadow = false;
+  cyl(.3, .34, 1.1, hull, -.85, 2.35, 0, g); cyl(.31, .31, .16, pale, -.85, 2.6, 0, g); cyl(.03, .03, 1.5, pale, .3, 3.3, 0, g, 5);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.2, .08, 5, 9), tire, -2.6 + i * .85, .5, s * 1.1, g);
+  return g;
 }
