@@ -4,14 +4,14 @@ import * as THREE from 'three';
 
 const POST = `
 precision highp float;
-uniform sampler2D tex, nrm, dep, back; uniform vec3 pal[48], pal2[48]; uniform float blend, edges, raw;
+uniform sampler2D tex, nrm, dep, back; uniform vec3 pal[50], pal2[50]; uniform float blend, edges, raw;
 uniform float spread, exposure, fade; uniform vec2 res;
 varying vec2 vUv;
 float bayer2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
 float bayer4(vec2 a){ return bayer2(.5*a)*.25+bayer2(a); }
 float bayer8(vec2 a){ return bayer4(.5*a)*.25+bayer2(a); }
 vec3 snap(vec3 c, bool second){ float best=1e9; vec3 o=c;
-  for(int i=0;i<48;i++){ vec3 p=second?pal2[i]:pal[i], d=c-p; float e=dot(d*d,vec3(.9,1.2,.8)); if(e<best){ best=e; o=p; } } return o; }
+  for(int i=0;i<50;i++){ vec3 p=second?pal2[i]:pal[i], d=c-p; float e=dot(d*d,vec3(.9,1.2,.8)); if(e<best){ best=e; o=p; } } return o; }
 void main(){
   vec3 c = texture2D(tex, vUv).rgb * exposure;
   // Dark lines where one thing stands in front of another, light ones along its corners.
@@ -41,8 +41,8 @@ export class Stage {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 80);
     this.shared = { uTime: { value: 0 }, uRes: { value: new THREE.Vector2() } };
     this.post = new THREE.ShaderMaterial({
-      uniforms: { tex: { value: this.rt.texture }, pal: { value: Array.from({ length: 48 }, () => new THREE.Vector3()) },
-        pal2: { value: Array.from({ length: 48 }, () => new THREE.Vector3()) }, nrm: { value: this.normals.texture }, dep: { value: this.normals.depthTexture }, back: { value: null }, blend: { value: 0 }, edges: { value: .6 }, raw: { value: 0 }, spread: { value: .075 }, exposure: { value: 1 }, fade: { value: 0 }, res: this.shared.uRes },
+      uniforms: { tex: { value: this.rt.texture }, pal: { value: Array.from({ length: 50 }, () => new THREE.Vector3()) },
+        pal2: { value: Array.from({ length: 50 }, () => new THREE.Vector3()) }, nrm: { value: this.normals.texture }, dep: { value: this.normals.depthTexture }, back: { value: null }, blend: { value: 0 }, edges: { value: .6 }, raw: { value: 0 }, spread: { value: .075 }, exposure: { value: 1 }, fade: { value: 0 }, res: this.shared.uRes },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: POST, depthTest: false, depthWrite: false,
     });
@@ -73,7 +73,7 @@ export class Stage {
   use(world) { this.world = world; this.colors(world.palettes); this.frame(); }
 
   colors(palettes) {
-    palettes.forEach((pal, k) => pal.forEach((h, i) => { const n = parseInt(h.slice(1), 16);
+    palettes.forEach((pal, k) => [...pal, '#ffcf1f', '#ff4a2e'].forEach((h, i) => { const n = parseInt(h.slice(1), 16);
       this.post.uniforms[k ? 'pal2' : 'pal'].value[i].set((n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255); }));
   }
 
@@ -87,7 +87,7 @@ export class Stage {
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), up = dir.clone().cross(right);
     const t = new THREE.Vector3().fromArray(v.target).add(this.pan);
     const snap = n => Math.round(n / this.texel) * this.texel;
-    const x = snap(t.x), y = snap(t.dot(up)) + Math.round(this.shake * Math.sin(this.time * 70)) * this.texel;
+    const x = snap(t.x) + Math.round(this.shake * .8 * Math.sin(this.time * 53)) * this.texel, y = snap(t.dot(up)) + Math.round(this.shake * Math.sin(this.time * 70)) * this.texel;
     const c = this.camera;
     c.left = -vh * aspect / 2; c.right = vh * aspect / 2; c.top = vh / 2; c.bottom = -vh / 2; c.updateProjectionMatrix();
     const centre = right.multiplyScalar(x).addScaledVector(up, y);

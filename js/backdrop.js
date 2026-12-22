@@ -87,13 +87,14 @@ export class Backdrop {
   }
 
   paint(night, t, alpha) {
-    const { ctx: x, w: W, h: H, season, slide, rise } = this, L = this.layers(night), px = Math.round; x.globalAlpha = alpha;
+    const { ctx: x, w: W, h: H, season, slide, rise, gust } = this, L = this.layers(night), px = Math.round; x.globalAlpha = alpha;
     x.drawImage(L.back, 0, 0); x.fillStyle = '#ffffff'; for (const [a, b, c] of L.stars) if (Math.sin(t * 1.3 + c * 3) > -.2) { x.fillRect(a - 1, b, 3, 1); x.fillRect(a, b - 1, 1, 3); }
     x.drawImage(L.sun, px(W / 2 - L.sun.width / 2 + slide), px(this.cy - L.sun.height / 2 - rise));
     for (const { p, a, b, speed } of L.puffs) { const span = W + p.width; x.drawImage(p, px((a * W + p.width / 2 + t * speed * 1.4 + slide * .8) % span + span) % span - p.width, px(H * b - p.height * .6 - rise * .8)); }
     L.banks.forEach((b, i) => x.drawImage(b, px(-PAD + Math.sin(t * .16 + i * 2.4) * 5 + slide * (.7 - i * .3)), px(Math.sin(t * .3 + i * 2) * 1.2 - rise * (.4 - i * .2))));
-    L.arms.forEach((a, i) => x.drawImage(a, px(-PAD + Math.sin(t * .55 + i * 1.7) * 1.4 - slide * .8), px(Math.sin(t * .7 + i) * .8 + rise * .6)));
-    const n = Math.min(700, W * H / 1000 * AIR[season] * (season === 'summer' && !night ? .5 : 1)), air = L.look.air, fly = season === 'summer';
+    L.arms.forEach((a, i) => x.drawImage(a, px(-PAD + Math.sin(t * .55 + i * 1.7) * 1.4 + Math.sin(t * 31 + i) * gust * 4 - slide * .8), px(Math.sin(t * .7 + i) * .8 + rise * .6)));
+    const n = Math.min(700, W * H / 1000 * AIR[season] * (season === 'summer' && !night ? .5 : 1) * (1 + this.storm * 3)), air = L.look.air, fly = season === 'summer';
+    t += this.wind; // shaking hurries everything along
     for (let i = 0; i < n; i++) { const [a, b, c, d] = this.air[i];
       if (season === 'winter') { const s = c < .16 ? 3 : c < .45 ? 2 : 1; x.fillStyle = air[s - 1]; x.fillRect(px((a * W + Math.sin(t * .7 + d * 9) * 6 + t * 3) % W), px((b * H + t * (7 + s * 5)) % (H + 4)) - 3, s, s); continue; }
       if (fly) { const u = night ? clamp(Math.sin(t * 1.4 + c * 40) * 2 + .6) : .85, p = px((a * W + Math.sin(t * .4 + c * 20) * 12 + (night ? 0 : t * 4)) % W), q = px(night ? H * (.35 + b * .6) + Math.sin(t * .6 + d * 20) * 7 : ((b * H - t * 3) % H + H) % H); if (u > .1) { x.globalAlpha = alpha * u; if (night) { x.fillStyle = '#ffd86a44'; x.fillRect(p - 2, q - 1, 5, 3); x.fillRect(p - 1, q - 2, 3, 5); } x.fillStyle = air[0]; x.fillRect(p, q, 1, 1); x.globalAlpha = alpha; } continue; }
@@ -101,9 +102,9 @@ export class Backdrop {
     x.globalAlpha = 1;
   }
 
-  draw(stage, n, t, [x, y]) { // n: 0 day, 1 night. x and y: how far the view has turned, -1 to 1
-    this.resize(stage); this.slide = x * 7; this.rise = y * 5;
-    const key = [Math.floor(t * 15), n, Math.round(x * 14), Math.round(y * 10)].join(); if (key === this.frame) return; this.frame = key;
+  draw(stage, n, t, [x, y], gust = 0, dt = 0) { // n: 0 day, 1 night. x and y: how far the view has turned, -1 to 1
+    this.resize(stage); this.gust = gust; this.storm = Math.max(gust, (this.storm ?? 0) - dt * .25); this.wind = (this.wind ?? 0) + dt * gust * 7; this.slide = x * 7; this.rise = y * 5;
+    const key = [Math.floor(t * (gust > .05 ? 30 : 15)), n, Math.round(x * 14), Math.round(y * 10)].join(); if (key === this.frame) return; this.frame = key;
     if (n < 1) this.paint(false, t, 1); if (n > 0) this.paint(true, t, n);
     this.texture.needsUpdate = true; stage.post.uniforms.back.value = this.texture;
   }

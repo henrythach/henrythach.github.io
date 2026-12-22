@@ -4,6 +4,7 @@ import { V, rng, lerp, smooth, lambert, glowing, mesh, box, cyl, mug, kettlebell
 import { G, noShadow, halo, paint, floor, plant, shelf, bookcase, chair, bellRack, coffeeBar, sofa, rug, poster } from './furniture.js';
 import { WindowView } from './window-view.js';
 import { Backdrop } from './backdrop.js';
+import { shaker } from './shake.js';
 import { decorate, bulbColors } from './decor.js';
 import { PALETTES } from './palettes.js';
 
@@ -107,13 +108,15 @@ export function cornerRoom(stage, season, festive) {
   const order = ['code', 'coffee', 'lift', 'rest', 'play'];
   function route(from, to) { const seen = { [from]: null }, q = [from]; while (q.length) { const a = q.shift(); if (a === to) break; for (const b of links[a]) if (!(b in seen)) { seen[b] = a; q.push(b); } } const out = []; for (let a = to; a; a = seen[a]) out.unshift(a); return out; }
 
+  const shake = shaker(g, season); glows.push(...shake.glows);
+
   // Click targets, slightly larger than the furniture
   const hit = (what, label, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ visible: false })); m.position.set(x, y, z); m.userData = { what, label }; g.add(m); return m; };
   const targets = [hit('code', DO.code.label, 3.3, 1.5, 2.3, 2.85, .95, 1.2), hit('lift', DO.lift.label, 3, 1.5, 3.5, 1.7, .75, 4.9), hit('coffee', DO.coffee.label, 2.8, 2.2, 1.2, 4.9, 1.1, 6.9), hit('play', DO.play.label, 1.1, 2.9, 1.3, 7.3, 1.4, .6), hit('rest', DO.rest.label, 1.3, 1.3, 3.1, 7.4, .7, 4.7),
     hit('season', 'Change the season', ww, wh - .5, .2, 2.85, 3.45, .1), hit('time', 'Flip the lights', .9, 3, .9, 7.7, 1.5, 7.6)];
 
   let doing = 'code', path = [], pos = V(2.85, 0, 1.9), heading = PI, phase = 0, walk = 0, settle = 1, clock = 0, here = 'side', night = 1, goalNight = 1, typed = 0, seasonNow = season, press = 0;
-  const go = what => { if (what === doing && path.length === 0) { clock = Math.min(clock, 1); return; } const from = path.length ? path[0] : here; doing = what; const r = route(from, DO[what].via); path = r; settle = 0; clock = 0; };
+  const go = what => { if (shake.stuck) return; if (what === doing && path.length === 0) { clock = Math.min(clock, 1); return; } const from = path.length ? path[0] : here; doing = what; const r = route(from, DO[what].via); path = r; settle = 0; clock = 0; };
   const DAY = { sky: ['#ffffff', '#e9b8a4', 2.1], sun: ['#fff0cf', 2.6, [7, 13, 5]], wr: '#f2d3c0', wl: '#e9bfae', board: '#ffffff', base: '#8f2238', name: '#fff6ea' }, NIGHT = { sky: ['#7288cc', '#4a3450', 1.2], sun: ['#8fb2ff', .5, [6, 14, 9]], wr: '#4a5a86', wl: '#3f4c76', board: '#9c8a8c', base: '#6a2444', name: '#ffe0b0' };
 
   function relight(n, t) {
@@ -143,18 +146,21 @@ export function cornerRoom(stage, season, festive) {
     activities: DO, get doing() { return doing; },
     do(what) { if (what === 'season') { api.season(seasons[(seasons.indexOf(seasonNow) + 1) % 4]); press = 1; } else if (DO[what]) go(what); },
     next() { go(order[(order.indexOf(doing) + 1) % order.length]); },
-    season(s) { seasonNow = s; view.set(s); dress(s); backdrop.set(s); stage.colors(PALETTES[s]); }, light(n, now) { goalNight = n; if (now) night = n; },
-    finish() { path = []; settle = 1; here = DO[doing].via; }, get busy() { return night !== goalNight || path.length > 0 || settle < 1 || press > 0 || (doing === 'lift' && clock < 11.2); },
+    season(s) { seasonNow = s; view.set(s); dress(s); backdrop.set(s); shake.season(s); stage.colors(PALETTES[s]); }, light(n, now) { goalNight = n; if (now) night = n; },
+    finish() { path = []; settle = 1; here = DO[doing].via; }, shake: shake.hit, get shaking() { return shake.level; }, get mood() { return shake.cling > .5 ? 'clinging' : shake.dizzy > 0 ? 'dizzy' : shake.level > .06 ? 'wobbling' : 'fine'; },
+    get busy() { return shake.busy || night !== goalNight || path.length > 0 || settle < 1 || press > 0 || (doing === 'lift' && clock < 11.2); },
     update(dt, t) {
-      press = Math.max(0, press - dt); night = goalNight > night ? Math.min(goalNight, night + dt / 1.5) : Math.max(goalNight, night - dt / 1.5); relight(smooth(night), t); view.draw(smooth(night), t); backdrop.draw(stage, smooth(night), t, [stage.turn.x, stage.turn.y]);
+      shake.update(dt, t); const rattle = shake.level; stage.shake = rattle * 5;
+      press = Math.max(0, press - dt); night = goalNight > night ? Math.min(goalNight, night + dt / 1.5) : Math.max(goalNight, night - dt / 1.5); relight(smooth(night), t); view.draw(smooth(night), t); backdrop.draw(stage, smooth(night), t, [stage.turn.x, stage.turn.y], rattle, dt);
+      if (rattle > .3) for (const l of [bigLamp, deskLight, treeLight, gameLight]) if (Math.sin(t * 41 + l.position.x * 7) + Math.sin(t * 67) > .5) l.intensity *= .15; // the lights flicker
       const spot = DO[doing], P = p => V(p[0], 0, p[1]);
       // Walk the route, then step into place.
       let target = path.length ? P(spots[path[0]]) : P(spot.at), d = target.clone().sub(pos), far = d.length(), moving = far > .03;
       if (path.length && far < .12) { here = path.shift(); }
-      if (moving) { const v = Math.min((path.length ? 2.5 : 1.7) * dt, far); pos.addScaledVector(d.normalize(), v); phase += v * 3.1; }
-      const arrived = !path.length && !moving, want = moving && (path.length || far > .5) ? Math.atan2(d.x, d.z) : spot.face;
-      heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * (1 - Math.exp(-dt * 9)); walk = lerp(walk, moving ? 1 : 0, 1 - Math.exp(-dt * 10));
-      settle = arrived ? Math.min(1, settle + dt * 2.2) : Math.max(0, settle - dt * 5); if (arrived) clock += dt; if (clock > spot.stay && dt) api.next();
+      if (moving && !shake.stuck) { const v = Math.min((path.length ? 2.5 : 1.7) * dt, far); pos.addScaledVector(d.normalize(), v); phase += v * 3.1; }
+      const arrived = !path.length && !moving, want = moving && (path.length || far > .5) ? Math.atan2(d.x, d.z) : spot.face + (doing === 'rest' && shake.cling > 0 ? PI : 0);
+      heading += Math.atan2(Math.sin(want - heading), Math.cos(want - heading)) * (1 - Math.exp(-dt * 9)); walk = lerp(walk, moving && !shake.stuck ? 1 : 0, 1 - Math.exp(-dt * 10));
+      settle = arrived ? Math.min(1, settle + dt * 2.2) : Math.max(0, settle - dt * 5); if (shake.stuck) clock = 0; else if (arrived) clock += dt; if (clock > spot.stay && dt) api.next();
       const k = smooth(settle), s = Math.sin(phase) * walk, c = Math.cos(phase) * walk, use = arrived || settle > 0, L3 = (a, b) => a.map((v, i) => lerp(v, b[i], k));
       const stand = { hip: [.88, 0], chest: [1.42, .02 * walk], feet: [[-.13, Math.max(0, c) * .14, s * .3], [.13, Math.max(0, -c) * .14, -s * .3]], hands: [[-.36, .85, -s * .25], [.36, .85, s * .25]], look: .05 };
       let to = stand, held = null; cup.visible = handheld.visible = false; barMug.visible = true; vap.visible = false;
@@ -168,12 +174,13 @@ export function cornerRoom(stage, season, festive) {
         const mixPose = (a, b, n) => ({ hip: a.hip.map((v, i) => lerp(v, b.hip[i], n)), chest: a.chest.map((v, i) => lerp(v, b.chest[i], n)), hand: a.hand.map((v, i) => lerp(v, b.hand[i], n)), tilt: lerp(a.tilt, b.tilt, n) });
         const q = c < .9 ? grab : c < 1.3 ? mixPose(grab, at(0), smooth((c - .9) / .4)) : c < 10.6 ? at((c - 1.3) / 1.55 % 1) : mixPose(at(0), grab, smooth((c - 10.6) / .4));
         to = { hip: q.hip, chest: q.chest, look: q.tilt < .3 ? .1 : 0, feet: [[-.27, 0, 0], [.27, 0, 0]], hands: [[-.07, ...q.hand], [.07, ...q.hand]] }; held = arrived && c > .9 && c < 11 ? q : null; }
-      const pose = { hip: L3(stand.hip, to.hip), chest: L3(stand.chest, to.chest), look: lerp(stand.look, to.look, k), feet: stand.feet.map((f, i) => L3(f, to.feet[i])), hands: stand.hands.map((f, i) => L3(f, to.hands[i])), elbow: to.elbow ?? -1 }; man.pose(pose);
-      him.position.copy(pos); him.rotation.y = heading;
+      if (shake.stuck || rattle > .06) { held = null; cup.visible = handheld.visible = vap.visible = false; barMug.visible = true; }
+      const pose = shake.pose({ hip: L3(stand.hip, to.hip), chest: L3(stand.chest, to.chest), look: lerp(stand.look, to.look, k), feet: stand.feet.map((f, i) => L3(f, to.feet[i])), hands: stand.hands.map((f, i) => L3(f, to.hands[i])), elbow: to.elbow ?? -1 }, doing, arrived, t); man.pose(pose);
+      him.position.copy(pos); him.rotation.y = heading; him.updateMatrix(); shake.marks(V(0, pose.chest[0] + .5, pose.chest[1]).applyMatrix4(him.matrix), t);
       if (held) { him.updateMatrix(); bell.position.set(0, held.hand[0], held.hand[1]).applyMatrix4(him.matrix); bell.rotation.set(-held.tilt, heading, 0); }
-      else { const n = 1 - Math.exp(-dt * 14); bell.position.lerp(bellHome, n); bell.rotation.x *= 1 - n; }
+      else { const n = 1 - Math.exp(-dt * 14); bell.position.lerp(bellHome, n); bell.rotation.x *= 1 - n; if (rattle > .1 && shake.cling < .5) bell.position.y = bellHome.y + Math.abs(Math.sin(t * 19)) * rattle * .25; }
       if (cup.visible) { cup.position.set(pose.hands[1][0], pose.hands[1][1] - .03, pose.hands[1][2] + .07); him.updateMatrix(); vap.position.copy(cup.position).add(V(0, .24, 0)).applyMatrix4(him.matrix); } else vap.position.set(4.2, 1.5, 6.75);
-      screens(t, doing === 'code' && k > .9);
+      screens(t, doing === 'code' && k > .9 && !shake.stuck);
     },
   };
   return api;
