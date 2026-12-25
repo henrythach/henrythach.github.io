@@ -14,6 +14,7 @@ const LOOK = {
     night: { sky: ['#15132f', '#231c44', '#3b2856', '#5e365e', '#8a4a58'], disc: '#f3b060', cloud: ['#a8687a', '#74465f'], bark: '#0d1026', leaf: ['#b04a34', '#d8813a'], air: ['#c2582c', '#e0913a', '#8f3438'] } },
 };
 const AIR = { winter: 1, spring: .32, summer: .2, autumn: .3 }; // how much is falling, per thousand pixels
+const mod = (a, n) => (a % n + n) % n;
 const PAD = 14; // spare pixels each side, so layers can slide
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -96,14 +97,14 @@ export class Backdrop {
     const n = Math.min(700, W * H / 1000 * AIR[season] * (season === 'summer' && !night ? .5 : 1) * (1 + this.storm * 3)), air = L.look.air, fly = season === 'summer';
     t += this.wind; // shaking hurries everything along
     for (let i = 0; i < n; i++) { const [a, b, c, d] = this.air[i];
-      if (season === 'winter') { const s = c < .16 ? 3 : c < .45 ? 2 : 1; x.fillStyle = air[s - 1]; x.fillRect(px((a * W + Math.sin(t * .7 + d * 9) * 6 + t * 3) % W), px((b * H + t * (7 + s * 5)) % (H + 4)) - 3, s, s); continue; }
-      if (fly) { const u = night ? clamp(Math.sin(t * 1.4 + c * 40) * 2 + .6) : .85, p = px((a * W + Math.sin(t * .4 + c * 20) * 12 + (night ? 0 : t * 4)) % W), q = px(night ? H * (.35 + b * .6) + Math.sin(t * .6 + d * 20) * 7 : ((b * H - t * 3) % H + H) % H); if (u > .1) { x.globalAlpha = alpha * u; if (night) { x.fillStyle = '#ffd86a44'; x.fillRect(p - 2, q - 1, 5, 3); x.fillRect(p - 1, q - 2, 3, 5); } x.fillStyle = air[0]; x.fillRect(p, q, 1, 1); x.globalAlpha = alpha; } continue; }
-      leaf(x, px((a * W + Math.sin(t * .9 + d * 9) * 9 + t * 6 * (.5 + c)) % (W + 8)) - 4, px((b * H + t * (6 + c * 9)) % (H + 8)) - 4, Math.floor(t * (1 + c) + d * 3) % 3, air[i % 3]); }
+      if (season === 'winter') { const s = c < .16 ? 3 : c < .45 ? 2 : 1; x.fillStyle = air[s - 1]; x.fillRect(px(mod(a * W + Math.sin(t * .7 + d * 9) * 6 + t * 3, W)), px(mod(b * H + t * (7 + s * 5), H + 4)) - 3, s, s); continue; }
+      if (fly) { const u = night ? clamp(Math.sin(t * 1.4 + c * 40) * 2 + .6) : .85, p = px(mod(a * W + Math.sin(t * .4 + c * 20) * 12 + (night ? 0 : t * 4), W)), q = px(night ? H * (.35 + b * .6) + Math.sin(t * .6 + d * 20) * 7 : ((b * H - t * 3) % H + H) % H); if (u > .1) { x.globalAlpha = alpha * u; if (night) { x.fillStyle = '#ffd86a44'; x.fillRect(p - 2, q - 1, 5, 3); x.fillRect(p - 1, q - 2, 3, 5); } x.fillStyle = air[0]; x.fillRect(p, q, 1, 1); x.globalAlpha = alpha; } continue; }
+      leaf(x, px(mod(a * W + Math.sin(t * .9 + d * 9) * 9 + t * 6 * (.5 + c), W + 8)) - 4, px(mod(b * H + t * (6 + c * 9), H + 8)) - 4, mod(Math.floor(t * (1 + c) + d * 3), 3), air[i % 3]); }
     x.globalAlpha = 1;
   }
 
-  draw(stage, n, t, [x, y], gust = 0, dt = 0) { // n: 0 day, 1 night. x and y: how far the view has turned, -1 to 1
-    this.resize(stage); this.gust = gust; this.storm = Math.max(gust, (this.storm ?? 0) - dt * .25); this.wind = (this.wind ?? 0) + dt * gust * 7; this.slide = x * 7; this.rise = y * 5;
+  draw(stage, n, t, [x, y], gust = 0, dt = 0, up = false) { // up: the weather falls upward. n: 0 day, 1 night. x and y: how far the view has turned, -1 to 1
+    this.resize(stage); this.gust = gust; this.storm = Math.max(gust, (this.storm ?? 0) - dt * .25); this.fall = (this.fall ?? 1) + ((up ? -1.8 : 1) - (this.fall ?? 1)) * (1 - Math.exp(-dt * 3)); this.wind = (this.wind ?? 0) + dt * ((1 + gust * 7) * this.fall - 1); this.slide = x * 7; this.rise = y * 5;
     const key = [Math.floor(t * (gust > .05 ? 30 : 15)), n, Math.round(x * 14), Math.round(y * 10)].join(); if (key === this.frame) return; this.frame = key;
     if (n < 1) this.paint(false, t, 1); if (n > 0) this.paint(true, t, n);
     this.texture.needsUpdate = true; stage.post.uniforms.back.value = this.texture;

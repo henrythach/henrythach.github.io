@@ -34,6 +34,14 @@ canvas.addEventListener('pointermove', point); addEventListener('pointermove', e
 // Grab the room and drag it back and forth to shake it, no sensors needed
 const shakeIt = force => { if (room && !calm.matches) { room.shake(force); settled = false; } };
 let grab = null, dragged = false;
+// Upside down: gravity flips in the room, and the words turn over so they can still be read.
+// The page may have swung to landscape on the way round, so it's turned back to match the phone.
+let over = false, turned = 0;
+function hold(spin) { turned = spin; const wide = Math.abs(spin) === 90, B = document.body.style; stage.spin = spin; stage.sideways = wide; document.documentElement.classList.toggle('held', !!spin); document.documentElement.classList.toggle('sideways', wide);
+  B.width = spin ? (wide ? innerHeight : innerWidth) + 'px' : ''; B.height = spin ? (wide ? innerWidth : innerHeight) + 'px' : ''; B.transform = spin ? `translate(-50%, -50%) rotate(${spin}deg)` : ''; stage.resize(); settled = false; }
+const facing = () => { const a = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360; return a > 180 ? 360 - a : -a; };
+function flip(on, spin = on ? facing() : 0) { if (!room || calm.matches) return; over = on; document.documentElement.classList.toggle('flipped', on); hold(spin); room.flip(on); }
+
 canvas.addEventListener('pointerdown', e => { grab = { x: e.clientX, y: e.clientY, far: 0, sx: 0, sy: 0, run: 0, turns: [] }; dragged = false; });
 for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { grab = null; });
 addEventListener('pointermove', e => {
@@ -49,9 +57,9 @@ function setUpTilt() {
   const button = $('#tilt'), label = button.querySelector('span'); if (!canTilt() || calm.matches) return;
   button.hidden = false; let on = false;
   button.addEventListener('click', async () => {
-    if (on) { on = false; stopTilt(); stage.aim.set(0, 0); }
-    else { try { on = await startTilt((x, y) => stage.aim.set(x, y), shakeIt); } catch (err) { console.warn(err); } if (!on) { label.textContent = 'Motion is blocked'; setTimeout(() => { label.textContent = 'Tilt to look around'; }, 3000); return; } }
-    button.setAttribute('aria-pressed', on); label.textContent = on ? 'Now give it a shake' : 'Tilt to look around'; if (on) setTimeout(() => { if (on) label.textContent = 'Tilt is on'; }, 6000);
+    if (on) { on = false; stopTilt(); stage.aim.set(0, 0); if (over) flip(false); }
+    else { try { on = await startTilt((x, y) => stage.aim.set(x, y), shakeIt, flip); } catch (err) { console.warn(err); } if (!on) { label.textContent = 'Motion is blocked'; setTimeout(() => { label.textContent = 'Tilt to look around'; }, 3000); return; } }
+    button.setAttribute('aria-pressed', on); label.textContent = on ? 'Now give it a shake' : 'Tilt to look around'; if (on) ['Or flip it upside down', 'Tilt is on'].forEach((text, i) => setTimeout(() => { if (on) label.textContent = text; }, 6000 * (i + 1)));
   });
 }
 
@@ -71,6 +79,6 @@ try {
   stage = new Stage(canvas); room = cornerRoom(stage, seasonNow(), december()); setTime(time, true); room.finish(); stage.use(room);
   act.textContent = 'Do something else'; act.hidden = false;
   setUpTilt();
-  addEventListener('resize', () => { stage.resize(); settled = false; });
-  window.demo = { stage, room }; requestAnimationFrame(tick);
+  addEventListener('resize', () => { if (over && turned !== 180) hold(facing()); else hold(turned); });
+  window.demo = { stage, room, flip }; requestAnimationFrame(tick);
 } catch (err) { console.error(err); stage = room = null; canvas.hidden = act.hidden = true; $('#still').hidden = false; still(); } // no 3D: show a picture

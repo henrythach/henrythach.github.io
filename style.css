@@ -37,3 +37,10 @@ html[data-light=night] body { background: #293154; }
 @keyframes wiggle { 0%, 12%, 100% { transform: none; } 3%, 9% { transform: rotate(-14deg); } 6% { transform: rotate(14deg); } }
 @media (prefers-reduced-motion: reduce) { #tilt svg { animation: none; } }
 @media (max-width: 389px) { #tilt svg { display: none; } #tilt, #act { padding: 0 10px; } }
+/* The phone is upside down: words turn over where they are, and the page stays put if the phone has gone to landscape */
+main, #act, #tilt { transition: rotate .5s; }
+html.flipped :is(main, #act, #tilt) { rotate: 180deg; }
+html.held body { position: fixed; left: 50%; top: 50%; }
+html.sideways body { font-size: 16px; }
+html.sideways main { left: 8px; right: 8px; bottom: 8px; }
+html.sideways #act { right: 8px; top: 8px; bottom: auto; }

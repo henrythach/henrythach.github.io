@@ -42,7 +42,7 @@ export class WindowView {
     const x = this.ctx, L = LOOK[this.season]; x.globalAlpha = 1; x.drawImage(this.day, 0, 0); if (night > 0) { x.globalAlpha = night; x.drawImage(this.night, 0, 0); } x.globalAlpha = 1;
     x.fillStyle = L.bits; const fly = this.season === 'summer'; if (fly && night < .5) { this.texture.needsUpdate = true; return; } // fireflies come out at night
     for (let i = 0; i < L.n; i++) { const [a, b, c] = this.bits[i]; if (fly && Math.sin(t * 2 + c * 40) < 0) continue;
-      const px = ((a * W + t * L.drift * (.5 + c) + Math.sin(t + c * 9) * 4) % W + W) % W, py = fly ? H * .55 + b * H * .42 + Math.sin(t * .8 + c * 20) * 4 : (b * H + t * L.fall * (.6 + c)) % H; x.fillRect(px | 0, py | 0, c > .5 ? 2 : 1, c > .5 ? 2 : 1); }
+      const px = ((a * W + t * L.drift * (.5 + c) + Math.sin(t + c * 9) * 4) % W + W) % W, py = fly ? H * .55 + b * H * .42 + Math.sin(t * .8 + c * 20) * 4 : ((b * H + t * L.fall * (.6 + c)) % H + H) % H; x.fillRect(px | 0, py | 0, c > .5 ? 2 : 1, c > .5 ? 2 : 1); }
     this.texture.needsUpdate = true;
   }
 }

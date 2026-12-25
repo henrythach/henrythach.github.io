@@ -51,13 +51,14 @@ export class Stage {
     this.postScene = new THREE.Scene().add(this.quad);
     this.pan = new THREE.Vector3();
     this.shake = 0;
+    this.spin = 0; this.sideways = false; // how far the page is turned to stay put on a flipped phone, in degrees
     this.turn = new THREE.Vector2(); this.aim = new THREE.Vector2(); // where the view is turned, and where it is heading
     this.time = 0;
     this.resize();
   }
 
   resize() {
-    const W = innerWidth, H = innerHeight;
+    const [W, H] = this.sideways ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
     this.px = W < 600 || H < 500 ? 2 : Math.max(2, Math.round(H / 290));
     this.w = Math.ceil(W / this.px); this.h = Math.ceil(H / this.px);
     this.portrait = W / H < .85;
@@ -96,6 +97,7 @@ export class Stage {
 
   // What a screen position points at, out of `targets`.
   pick(cx, cy, targets) {
+    if (this.spin) { const a = -this.spin * Math.PI / 180, x = cx - innerWidth / 2, y = cy - innerHeight / 2, [W, H] = this.sideways ? [innerHeight, innerWidth] : [innerWidth, innerHeight]; cx = W / 2 + x * Math.cos(a) - y * Math.sin(a); cy = H / 2 + x * Math.sin(a) + y * Math.cos(a); }
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(cx / (this.w * this.px) * 2 - 1, 1 - cy / (this.h * this.px) * 2), this.camera);
     return ray.intersectObjects(targets, false)[0]?.object;
